@@ -28,4 +28,10 @@ Thumbs.db
 # IDE and operating-system files
 .vscode/
 .idea/
+
 /public/test-db.php
+
+# Public uploaded files and private documents
+/public/storage/*
+!/public/storage/.htaccess
+!/public/storage/.gitkeep

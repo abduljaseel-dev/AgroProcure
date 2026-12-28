@@ -1,4 +1,3 @@
-
 <?php
 require_once __DIR__ . '/../../app/security.php';
 require_once __DIR__ . '/../../config/database.php';
@@ -12,6 +11,10 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 if (empty($_SESSION['agroprocure_rate_csrf'])) {
     $_SESSION['agroprocure_rate_csrf'] = bin2hex(random_bytes(32));
 }
+
+$username = (string) ($_SESSION['username'] ?? 'User');
+$role     = (string) ($_SESSION['user_role'] ?? 'User');
+$initial  = strtoupper(substr($username, 0, 1));
 
 function grh($value): string
 {
@@ -283,114 +286,1089 @@ function grRateLabel(string $type): string
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Goods Rate Management | AgroProcure</title>
-    <link rel="stylesheet" href="../../public/assets/css/goods-rate-management.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --green: #1b543a;
+            --green-dark: #123c2b;
+            --green-light: #edf4ee;
+            --gold: #c9a45c;
+            --text: #26372c;
+            --muted: #849087;
+            --border: #e8ede8;
+            --background: #f4f7f4;
+            --white: #ffffff;
+            --red: #b42318;
+            --red-light: #fff0ee;
+            --amber: #a16207;
+            --amber-light: #fff7e6;
+            --success: #166534;
+            --success-light: #eaf5ed;
+            --sidebar-width: 225px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--background);
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+        }
+
+        button, input, select {
+            font: inherit;
+        }
+
+        .ap-sidebar {
+            position: fixed;
+            inset: 0 auto 0 0;
+            width: var(--sidebar-width);
+            background: var(--green-dark);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+        }
+
+        .ap-brand {
+            min-height: 83px;
+            padding: 19px 18px;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            border-bottom: 1px solid rgba(255,255,255,.09);
+        }
+
+        .ap-brand-mark {
+            width: 39px;
+            height: 39px;
+            border-radius: 10px;
+            background: var(--gold);
+            color: var(--green-dark);
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .ap-brand-name {
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: -.5px;
+        }
+
+        .ap-brand-name span {
+            color: var(--gold);
+        }
+
+        .ap-brand-caption {
+            color: rgba(255,255,255,.55);
+            font-size: 9px;
+            letter-spacing: 1.4px;
+            margin-top: 3px;
+        }
+
+        .ap-sidebar-label {
+            padding: 25px 20px 10px;
+            color: rgba(255,255,255,.42);
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+        }
+
+        .ap-sidebar-nav {
+            padding: 0 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .ap-nav-link {
+            min-height: 43px;
+            padding: 0 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: rgba(255,255,255,.7);
+            text-decoration: none;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 600;
+            transition: .2s;
+        }
+
+        .ap-nav-link:hover,
+        .ap-nav-link.active {
+            background: rgba(255,255,255,.11);
+            color: #fff;
+        }
+
+        .ap-nav-link.active {
+            box-shadow: inset 3px 0 var(--gold);
+        }
+
+        .ap-nav-icon {
+            width: 25px;
+            height: 25px;
+            border-radius: 6px;
+            display: grid;
+            place-items: center;
+            background: rgba(255,255,255,.09);
+            color: var(--gold);
+            font-size: 9px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .ap-sidebar-bottom {
+            margin-top: auto;
+            padding: 17px 19px;
+            border-top: 1px solid rgba(255,255,255,.09);
+            color: rgba(255,255,255,.5);
+            font-size: 10px;
+            line-height: 1.7;
+        }
+
+        .ap-sidebar-bottom strong {
+            color: rgba(255,255,255,.8);
+            font-weight: 600;
+        }
+
+        .ap-main {
+            min-height: 100vh;
+            margin-left: var(--sidebar-width);
+        }
+
+        .ap-topbar {
+            height: 72px;
+            padding: 0 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .ap-breadcrumb {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .ap-breadcrumb strong {
+            color: var(--green);
+            font-weight: 700;
+        }
+
+        .ap-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .ap-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--green-light);
+            color: var(--green);
+            display: grid;
+            place-items: center;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .ap-profile-info {
+            line-height: 1.4;
+        }
+
+        .ap-profile-name {
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .ap-profile-role {
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .ap-logout {
+            margin-left: 12px;
+            padding: 8px 11px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: #fff;
+            color: #69766d;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .ap-logout:hover {
+            color: var(--red);
+            border-color: #f0c7c3;
+            background: var(--red-light);
+        }
+
+        .ap-content {
+            width: 100%;
+            max-width: 1700px;
+            margin: 0 auto;
+            padding: 30px 32px 22px;
+        }
+
+        .ap-page-heading {
+            margin-bottom: 22px;
+        }
+
+        .ap-kicker {
+            margin: 0 0 7px;
+            color: var(--green);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.6px;
+        }
+
+        .ap-page-heading h1 {
+            margin: 0;
+            color: var(--green-dark);
+            font-size: clamp(24px, 3vw, 30px);
+            font-weight: 800;
+            letter-spacing: -.8px;
+        }
+
+        .ap-page-heading p:last-child {
+            margin: 7px 0 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .ap-hero {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 25px 27px;
+            margin-bottom: 22px;
+            border-radius: 11px;
+            color: #fff;
+            background: linear-gradient(115deg, #123c2b 0%, #1b543a 68%, #286448 100%);
+        }
+
+        .ap-hero::after {
+            content: '';
+            position: absolute;
+            width: 230px;
+            height: 230px;
+            right: 110px;
+            top: -145px;
+            border: 1px solid rgba(255,255,255,.1);
+            border-radius: 50%;
+            box-shadow: 0 0 0 28px rgba(255,255,255,.025),
+                        0 0 0 58px rgba(255,255,255,.02);
+            pointer-events: none;
+        }
+
+        .ap-hero-content,
+        .ap-hero-action {
+            position: relative;
+            z-index: 1;
+        }
+
+        .ap-hero-label {
+            margin-bottom: 8px;
+            color: #dfc78f;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 1.7px;
+        }
+
+        .ap-hero h2 {
+            margin: 0;
+            font-size: 21px;
+            font-weight: 700;
+        }
+
+        .ap-hero p {
+            margin: 7px 0 0;
+            max-width: 650px;
+            color: rgba(255,255,255,.72);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .ap-button {
+            min-height: 39px;
+            padding: 0 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: 0;
+            border-radius: 6px;
+            background: var(--green);
+            color: #fff;
+            text-decoration: none;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .ap-button:hover {
+            background: var(--green-dark);
+        }
+
+        .ap-button-light {
+            background: #fff;
+            color: var(--green-dark);
+        }
+
+        .ap-button-light:hover {
+            background: #f0f4ed;
+        }
+
+        .ap-button-secondary {
+            background: #f1f5f1;
+            border: 1px solid var(--border);
+            color: var(--green);
+        }
+
+        .ap-button-secondary:hover {
+            background: var(--green-light);
+        }
+
+        .ap-panel {
+            margin-bottom: 20px;
+            overflow: hidden;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+
+        .ap-panel-heading {
+            min-height: 60px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .ap-panel-heading h2 {
+            margin: 0;
+            color: var(--green-dark);
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .ap-panel-subtitle {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .ap-count {
+            padding: 6px 10px;
+            border-radius: 5px;
+            background: var(--green-light);
+            color: var(--green);
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .ap-form-body {
+            padding: 20px;
+        }
+
+        .ap-form-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 17px;
+        }
+
+        .ap-field {
+            min-width: 0;
+        }
+
+        .ap-field-wide {
+            grid-column: span 2;
+        }
+
+        .ap-field label {
+            display: block;
+            margin-bottom: 7px;
+            color: #526258;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .ap-field input,
+        .ap-field select {
+            width: 100%;
+            height: 41px;
+            padding: 0 11px;
+            border: 1px solid #dce5dc;
+            border-radius: 6px;
+            outline: none;
+            background: #fff;
+            color: var(--text);
+            font-size: 12px;
+            transition: .2s;
+        }
+
+        .ap-field input:focus,
+        .ap-field select:focus {
+            border-color: #7ba58b;
+            box-shadow: 0 0 0 3px rgba(27,84,58,.08);
+        }
+
+        .ap-form-actions {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: flex-end;
+            padding-top: 4px;
+        }
+
+        .ap-filter-body {
+            padding: 17px 20px;
+        }
+
+        .ap-filter-grid {
+            display: grid;
+            grid-template-columns: minmax(220px, 2fr) minmax(180px, 1fr) auto;
+            align-items: end;
+            gap: 14px;
+        }
+
+        .ap-filter-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .ap-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .ap-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        .ap-table th {
+            padding: 13px 15px;
+            background: #f7f9f7;
+            color: #77847a;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+            white-space: nowrap;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .7px;
+            text-transform: uppercase;
+        }
+
+        .ap-table td {
+            padding: 13px 15px;
+            border-bottom: 1px solid #eff2ef;
+            color: #526056;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .ap-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .ap-table tbody tr:hover {
+            background: #fafcf9;
+        }
+
+        .ap-table td strong {
+            color: var(--green-dark);
+            font-weight: 700;
+        }
+
+        .ap-table td small {
+            display: block;
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 9px;
+        }
+
+        .ap-goods-cell {
+            min-width: 160px;
+        }
+
+        .ap-muted {
+            color: #9aa49c !important;
+            font-size: 10px;
+        }
+
+        .ap-type {
+            display: inline-block;
+            padding: 5px 8px;
+            border-radius: 5px;
+            background: var(--green-light);
+            color: var(--green);
+            font-size: 9px;
+            font-weight: 700;
+        }
+
+        .ap-rate {
+            font-weight: 700;
+            color: var(--green-dark);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ap-change-up {
+            color: #b45309;
+            font-weight: 700;
+        }
+
+        .ap-change-down {
+            color: #15803d;
+            font-weight: 700;
+        }
+
+        .ap-change-neutral {
+            color: var(--muted);
+            font-weight: 700;
+        }
+
+        .ap-empty {
+            padding: 35px 20px !important;
+            text-align: center !important;
+            white-space: normal !important;
+            color: var(--muted) !important;
+            font-size: 11px;
+        }
+
+        .ap-empty strong {
+            display: block;
+            color: var(--green-dark);
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .ap-empty-icon {
+            width: 42px;
+            height: 42px;
+            margin: 0 auto 10px;
+            display: grid;
+            place-items: center;
+            border-radius: 11px;
+            background: var(--green-light);
+            color: var(--green);
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .ap-alert {
+            padding: 13px 16px;
+            margin-bottom: 18px;
+            border-radius: 8px;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .ap-success {
+            background: var(--success-light);
+            border: 1px solid #cce6d2;
+            color: var(--success);
+        }
+
+        .ap-error {
+            background: var(--red-light);
+            border: 1px solid #f0c7c3;
+            color: var(--red);
+        }
+
+        .ap-info-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            border: 1px solid #e8dfc8;
+            border-radius: 8px;
+            background: #fbf8f0;
+            color: #6d5a32;
+            font-size: 11px;
+            line-height: 1.7;
+        }
+
+        .ap-info-icon {
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: #f1e7cd;
+            color: #886a2f;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .ap-footnote {
+            margin: 4px 0 15px;
+            padding: 13px 15px;
+            border-left: 3px solid var(--gold);
+            background: #faf8f2;
+            color: #786b4f;
+            font-size: 11px;
+            line-height: 1.7;
+        }
+
+        .ap-footer {
+            padding: 15px 0 5px;
+            color: #9aa49c;
+            text-align: center;
+            font-size: 10px;
+        }
+
+        @media (max-width: 1100px) {
+            .ap-content {
+                padding: 25px 22px;
+            }
+
+            .ap-topbar {
+                padding: 0 22px;
+            }
+
+            .ap-form-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 850px) {
+            :root {
+                --sidebar-width: 65px;
+            }
+
+            .ap-brand {
+                justify-content: center;
+                padding: 15px 5px;
+            }
+
+            .ap-brand-text,
+            .ap-sidebar-label,
+            .ap-nav-text,
+            .ap-sidebar-bottom {
+                display: none;
+            }
+
+            .ap-sidebar-nav {
+                padding: 0 9px;
+            }
+
+            .ap-nav-link {
+                justify-content: center;
+                padding: 0;
+            }
+
+            .ap-nav-icon {
+                width: 33px;
+                height: 33px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            :root {
+                --sidebar-width: 0px;
+            }
+
+            .ap-sidebar {
+                position: sticky;
+                top: 0;
+                width: 100%;
+                height: auto;
+                min-height: 58px;
+                flex-direction: row;
+                overflow-x: auto;
+            }
+
+            .ap-brand {
+                min-height: 58px;
+                width: 60px;
+                flex-shrink: 0;
+                border: 0;
+            }
+
+            .ap-brand-mark {
+                width: 34px;
+                height: 34px;
+            }
+
+            .ap-sidebar-nav {
+                flex-direction: row;
+                align-items: center;
+                padding: 0 6px;
+            }
+
+            .ap-nav-link {
+                min-width: 39px;
+                height: 39px;
+            }
+
+            .ap-sidebar-bottom {
+                display: none;
+            }
+
+            .ap-main {
+                margin-left: 0;
+            }
+
+            .ap-topbar {
+                height: 61px;
+                padding: 0 15px;
+            }
+
+            .ap-content {
+                padding: 20px 14px;
+            }
+
+            .ap-profile-info,
+            .ap-logout {
+                display: none;
+            }
+
+            .ap-hero {
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 21px;
+            }
+
+            .ap-hero-action {
+                width: 100%;
+            }
+
+            .ap-hero-action .ap-button {
+                width: 100%;
+            }
+
+            .ap-form-grid,
+            .ap-filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .ap-field-wide {
+                grid-column: auto;
+            }
+
+            .ap-form-actions {
+                justify-content: stretch;
+            }
+
+            .ap-form-actions .ap-button {
+                width: 100%;
+            }
+
+            .ap-filter-actions {
+                width: 100%;
+            }
+
+            .ap-filter-actions .ap-button {
+                flex: 1;
+            }
+
+            .ap-panel-heading,
+            .ap-form-body,
+            .ap-filter-body {
+                padding: 15px;
+            }
+        }
+
+        @media print {
+            @page {
+                size: landscape;
+                margin: 12mm;
+            }
+
+            body {
+                background: #fff;
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+            }
+
+            .ap-sidebar,
+            .ap-topbar,
+            .ap-hero-action,
+            .ap-filter-panel,
+            .ap-form-panel,
+            .ap-footer {
+                display: none !important;
+            }
+
+            .ap-main {
+                margin: 0;
+            }
+
+            .ap-content {
+                max-width: none;
+                padding: 0;
+            }
+
+            .ap-page-heading {
+                margin-bottom: 14px;
+            }
+
+            .ap-hero {
+                margin-bottom: 14px;
+                padding: 17px 20px;
+            }
+
+            .ap-panel {
+                break-inside: avoid;
+                border: 1px solid #ddd;
+            }
+
+            .ap-table th,
+            .ap-table td {
+                padding: 8px;
+                font-size: 9px;
+            }
+
+            .ap-footnote {
+                break-inside: avoid;
+            }
+        }
+    </style>
 </head>
 <body>
-<div class="gr-page">
 
-    <header class="gr-header">
-        <div>
-            <p class="gr-eyebrow">AGROPROCURE / INVENTORY CONTROL</p>
+<aside class="ap-sidebar">
+    <div class="ap-brand">
+        <div class="ap-brand-mark">AP</div>
+        <div class="ap-brand-text">
+            <div class="ap-brand-name">Agro<span>Procure</span></div>
+            <div class="ap-brand-caption">PROCUREMENT SYSTEM</div>
+        </div>
+    </div>
+
+    <div class="ap-sidebar-label">MAIN MENU</div>
+
+    <nav class="ap-sidebar-nav">
+        <a href="../../public/dashboard.php" class="ap-nav-link">
+            <span class="ap-nav-icon">DB</span>
+            <span class="ap-nav-text">Dashboard</span>
+        </a>
+
+        <a href="../farmers/" class="ap-nav-link">
+            <span class="ap-nav-icon">FM</span>
+            <span class="ap-nav-text">Farmers</span>
+        </a>
+
+        <a href="../department/" class="ap-nav-link">
+            <span class="ap-nav-icon">AD</span>
+            <span class="ap-nav-text">Department</span>
+        </a>
+
+        <a href="../vendor/index.php" class="ap-nav-link">
+            <span class="ap-nav-icon">VO</span>
+            <span class="ap-nav-text">Vendor Operations</span>
+        </a>
+
+        <a href="../vendor/goods.php" class="ap-nav-link">
+            <span class="ap-nav-icon">GM</span>
+            <span class="ap-nav-text">Goods Master</span>
+        </a>
+
+        <a href="index.php" class="ap-nav-link active">
+            <span class="ap-nav-icon">RP</span>
+            <span class="ap-nav-text">Reports</span>
+        </a>
+    </nav>
+
+    <div class="ap-sidebar-bottom">
+        <strong>AgroProcure</strong><br>
+        Local system<br>
+        Development environment
+    </div>
+</aside>
+
+<div class="ap-main">
+
+    <header class="ap-topbar">
+        <div class="ap-breadcrumb">
+            AgroProcure <span> / </span> Inventory Control <span> / </span>
+            <strong>Goods Rate Management</strong>
+        </div>
+
+        <div class="ap-profile">
+            <div class="ap-avatar"><?= grh($initial) ?></div>
+
+            <div class="ap-profile-info">
+                <div class="ap-profile-name"><?= grh($username) ?></div>
+                <div class="ap-profile-role"><?= grh(ucfirst($role)) ?></div>
+            </div>
+
+            <form method="POST" action="../../public/logout.php">
+                <input type="hidden" name="csrf_token" value="<?= grh(csrf_token()) ?>">
+                <button type="submit" class="ap-logout">Logout</button>
+            </form>
+        </div>
+    </header>
+
+    <main class="ap-content">
+
+        <div class="ap-page-heading">
+            <p class="ap-kicker">AGROPROCURE / INVENTORY CONTROL</p>
             <h1>Goods Rate Management</h1>
-            <p class="gr-subtitle">
+            <p>
                 Maintain purchase, selling and market-reference rates with a
                 traceable history of changes.
             </p>
         </div>
-        <button type="button" class="gr-button gr-button-light"
-                onclick="window.print()">Print Report</button>
-    </header>
 
-    <main class="gr-content">
+        <section class="ap-hero">
+            <div class="ap-hero-content">
+                <div class="ap-hero-label">RATE &amp; PRICE CONTROL</div>
+                <h2>Goods Pricing Overview</h2>
+                <p>
+                    Record effective rates for individual goods, review current
+                    prices and track historical changes without overwriting earlier records.
+                </p>
+            </div>
+
+            <div class="ap-hero-action">
+                <button type="button"
+                        class="ap-button ap-button-light"
+                        onclick="window.print()">
+                    Print Report
+                </button>
+            </div>
+        </section>
 
         <?php if ($success !== ''): ?>
-            <div class="gr-alert gr-success"><?= grh($success) ?></div>
+            <div class="ap-alert ap-success">
+                <strong>Success:</strong> <?= grh($success) ?>
+            </div>
         <?php endif; ?>
 
         <?php if ($error !== ''): ?>
-            <div class="gr-alert gr-error"><?= grh($error) ?></div>
+            <div class="ap-alert ap-error" role="alert">
+                <strong>Attention:</strong> <?= grh($error) ?>
+            </div>
         <?php endif; ?>
 
-        <section class="gr-panel">
-            <div class="gr-panel-heading">
+        <section class="ap-panel ap-form-panel">
+            <div class="ap-panel-heading">
                 <div>
                     <h2>Record a New Rate</h2>
-                    <p>New entries are added to history; previous entries are not overwritten.</p>
+                    <div class="ap-panel-subtitle">
+                        Add a new rate entry. Existing rate history will remain unchanged.
+                    </div>
                 </div>
             </div>
 
             <?php if (!$goods): ?>
-                <div class="gr-empty">
-                    No active goods were found. Add or activate goods before recording rates.
+                <div class="ap-empty">
+                    <div class="ap-empty-icon">GM</div>
+                    <strong>No active goods available</strong>
+                    Add or activate goods in Goods Master before recording rates.
                 </div>
             <?php else: ?>
-                <form method="post" class="gr-form">
-                    <input type="hidden" name="csrf_token" value="<?= grh($csrfToken) ?>">
+                <div class="ap-form-body">
+                    <form method="post" class="ap-form-grid">
+                        <input type="hidden" name="csrf_token" value="<?= grh($csrfToken) ?>">
 
-                    <div class="gr-field gr-field-wide">
-                        <label for="goods_id">Good</label>
-                        <select id="goods_id" name="goods_id" required>
-                            <option value="">Select a good</option>
-                            <?php foreach ($goods as $good): ?>
-                                <option value="<?= (int)$good['id'] ?>">
-                                    <?= grh($good['goods_code']) ?> —
-                                    <?= grh($good['goods_name']) ?>
-                                    (<?= grh($good['unit']) ?>)
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
+                        <div class="ap-field ap-field-wide">
+                            <label for="goods_id">Select Good</label>
+                            <select id="goods_id" name="goods_id" required>
+                                <option value="">Choose a good</option>
+                                <?php foreach ($goods as $good): ?>
+                                    <option value="<?= (int)$good['id'] ?>">
+                                        <?= grh($good['goods_code']) ?> —
+                                        <?= grh($good['goods_name']) ?>
+                                        (<?= grh($good['unit']) ?>)
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
 
-                    <div class="gr-field">
-                        <label for="price_type">Rate Type</label>
-                        <select id="price_type" name="price_type" required>
-                            <option value="purchase">Purchase Rate</option>
-                            <option value="selling">Selling Rate</option>
-                            <option value="market_reference">Market Reference Rate</option>
-                        </select>
-                    </div>
+                        <div class="ap-field">
+                            <label for="price_type">Rate Type</label>
+                            <select id="price_type" name="price_type" required>
+                                <option value="purchase">Purchase Rate</option>
+                                <option value="selling">Selling Rate</option>
+                                <option value="market_reference">Market Reference Rate</option>
+                            </select>
+                        </div>
 
-                    <div class="gr-field">
-                        <label for="rate">Rate (₹ per unit)</label>
-                        <input id="rate" name="rate" type="number"
-                               min="0.01" max="999999999999.99"
-                               step="0.01" required placeholder="e.g. 45.00">
-                    </div>
+                        <div class="ap-field">
+                            <label for="rate">Rate (₹ per unit)</label>
+                            <input id="rate"
+                                   name="rate"
+                                   type="number"
+                                   min="0.01"
+                                   max="999999999999.99"
+                                   step="0.01"
+                                   required
+                                   placeholder="e.g. 45.00">
+                        </div>
 
-                    <div class="gr-field">
-                        <label for="effective_at">Effective Date &amp; Time</label>
-                        <input id="effective_at" name="effective_at"
-                               type="datetime-local" required>
-                    </div>
+                        <div class="ap-field">
+                            <label for="effective_at">Effective Date &amp; Time</label>
+                            <input id="effective_at"
+                                   name="effective_at"
+                                   type="datetime-local"
+                                   required>
+                        </div>
 
-                    <div class="gr-field gr-field-wide">
-                        <label for="source_note">Source / Reason (optional)</label>
-                        <input id="source_note" name="source_note" type="text"
-                               maxlength="255"
-                               placeholder="e.g. Supplier quotation, approved selling rate">
-                    </div>
+                        <div class="ap-field ap-field-wide">
+                            <label for="source_note">Source / Reason (Optional)</label>
+                            <input id="source_note"
+                                   name="source_note"
+                                   type="text"
+                                   maxlength="255"
+                                   placeholder="e.g. Supplier quotation, approved selling rate">
+                        </div>
 
-                    <div class="gr-form-actions">
-                        <button type="submit" class="gr-button gr-button-primary">
-                            Save Rate
-                        </button>
-                    </div>
-                </form>
+                        <div class="ap-form-actions">
+                            <button type="submit" class="ap-button">
+                                Save Rate
+                            </button>
+                        </div>
+                    </form>
+                </div>
             <?php endif; ?>
         </section>
 
-        <section class="gr-panel">
-            <div class="gr-panel-heading">
+        <section class="ap-panel">
+            <div class="ap-panel-heading">
                 <div>
                     <h2>Current Rates</h2>
-                    <p>The latest recorded rate for each good and rate type.</p>
+                    <div class="ap-panel-subtitle">
+                        The latest recorded rate for each good and rate type.
+                    </div>
                 </div>
-                <span class="gr-count"><?= count($currentRates) ?> goods with rate records</span>
+
+                <span class="ap-count">
+                    <?= count($currentRates) ?> GOODS WITH RATE RECORDS
+                </span>
             </div>
 
-            <div class="gr-table-wrap">
-                <table class="gr-table">
+            <div class="ap-table-wrap">
+                <table class="ap-table">
                     <thead>
                         <tr>
                             <th>Good</th>
@@ -400,6 +1378,7 @@ function grRateLabel(string $type): string
                             <th>Market Reference</th>
                         </tr>
                     </thead>
+
                     <tbody>
                     <?php
                     $currentRows = [];
@@ -413,26 +1392,39 @@ function grRateLabel(string $type): string
                         $currentRows[] = $good;
                     }
                     ?>
+
                     <?php if (!$currentRows): ?>
-                        <tr><td colspan="5" class="gr-empty-cell">No matching goods found.</td></tr>
+                        <tr>
+                            <td colspan="5" class="ap-empty">
+                                <div class="ap-empty-icon">—</div>
+                                <strong>No matching goods found</strong>
+                                Try a different goods name or code.
+                            </td>
+                        </tr>
                     <?php else: ?>
                         <?php foreach ($currentRows as $good): ?>
                             <?php
                             $goodRates = $currentRates[$good['id']] ?? [];
                             ?>
                             <tr>
-                                <td>
+                                <td class="ap-goods-cell">
                                     <strong><?= grh($good['goods_name']) ?></strong>
                                     <small><?= grh($good['goods_code']) ?></small>
                                 </td>
+
                                 <td><?= grh($good['unit']) ?></td>
+
                                 <?php foreach (['purchase', 'selling', 'market_reference'] as $type): ?>
                                     <td>
                                         <?php if (isset($goodRates[$type])): ?>
-                                            <strong>₹<?= grMoney($goodRates[$type]['rate']) ?></strong>
-                                            <small><?= grh($goodRates[$type]['effective_at']) ?></small>
+                                            <strong class="ap-rate">
+                                                ₹<?= grMoney($goodRates[$type]['rate']) ?>
+                                            </strong>
+                                            <small>
+                                                <?= grh($goodRates[$type]['effective_at']) ?>
+                                            </small>
                                         <?php else: ?>
-                                            <span class="gr-muted">Not recorded</span>
+                                            <span class="ap-muted">Not recorded</span>
                                         <?php endif; ?>
                                     </td>
                                 <?php endforeach; ?>
@@ -444,37 +1436,57 @@ function grRateLabel(string $type): string
             </div>
         </section>
 
-        <section class="gr-panel">
-            <div class="gr-panel-heading">
+        <section class="ap-panel">
+            <div class="ap-panel-heading">
                 <div>
                     <h2>Rate Change History</h2>
-                    <p>Up to 300 recent entries. Changes compare with the preceding rate of the same type.</p>
+                    <div class="ap-panel-subtitle">
+                        Up to 300 recent entries. Changes compare with the preceding rate of the same type.
+                    </div>
                 </div>
             </div>
 
-            <form method="get" class="gr-filter">
-                <div class="gr-field">
-                    <label for="search">Search Goods</label>
-                    <input id="search" type="search" name="search"
-                           value="<?= grh($search) ?>" placeholder="Name or goods code">
-                </div>
-                <div class="gr-field">
-                    <label for="type">Rate Type</label>
-                    <select id="type" name="type">
-                        <option value="all" <?= $selectedType === 'all' ? 'selected' : '' ?>>All rate types</option>
-                        <option value="purchase" <?= $selectedType === 'purchase' ? 'selected' : '' ?>>Purchase</option>
-                        <option value="selling" <?= $selectedType === 'selling' ? 'selected' : '' ?>>Selling</option>
-                        <option value="market_reference" <?= $selectedType === 'market_reference' ? 'selected' : '' ?>>Market Reference</option>
-                    </select>
-                </div>
-                <div class="gr-filter-actions">
-                    <button class="gr-button gr-button-primary" type="submit">Apply Filters</button>
-                    <a class="gr-button gr-button-secondary" href="goods-rate-management.php">Reset</a>
-                </div>
-            </form>
+            <div class="ap-filter-body">
+                <form method="get" class="ap-filter-grid">
+                    <div class="ap-field">
+                        <label for="search">Search Goods</label>
+                        <input id="search"
+                               type="search"
+                               name="search"
+                               value="<?= grh($search) ?>"
+                               placeholder="Name or goods code">
+                    </div>
 
-            <div class="gr-table-wrap">
-                <table class="gr-table">
+                    <div class="ap-field">
+                        <label for="type">Rate Type</label>
+                        <select id="type" name="type">
+                            <option value="all" <?= $selectedType === 'all' ? 'selected' : '' ?>>
+                                All rate types
+                            </option>
+                            <option value="purchase" <?= $selectedType === 'purchase' ? 'selected' : '' ?>>
+                                Purchase
+                            </option>
+                            <option value="selling" <?= $selectedType === 'selling' ? 'selected' : '' ?>>
+                                Selling
+                            </option>
+                            <option value="market_reference" <?= $selectedType === 'market_reference' ? 'selected' : '' ?>>
+                                Market Reference
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="ap-filter-actions">
+                        <button class="ap-button" type="submit">Apply Filters</button>
+                        <a class="ap-button ap-button-secondary"
+                           href="goods-rate-management.php">
+                            Reset
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <div class="ap-table-wrap">
+                <table class="ap-table">
                     <thead>
                         <tr>
                             <th>Effective Date</th>
@@ -486,11 +1498,14 @@ function grRateLabel(string $type): string
                             <th>Source / Reason</th>
                         </tr>
                     </thead>
+
                     <tbody>
                     <?php if (!$history): ?>
                         <tr>
-                            <td colspan="7" class="gr-empty-cell">
-                                No rate history found. Record the first rate above to begin tracking changes.
+                            <td colspan="7" class="ap-empty">
+                                <div class="ap-empty-icon">—</div>
+                                <strong>No rate history found</strong>
+                                Record the first rate above to begin tracking changes.
                             </td>
                         </tr>
                     <?php else: ?>
@@ -506,20 +1521,37 @@ function grRateLabel(string $type): string
                             ?>
                             <tr>
                                 <td><?= grh($row['effective_at']) ?></td>
-                                <td>
+
+                                <td class="ap-goods-cell">
                                     <strong><?= grh($row['goods_name']) ?></strong>
                                     <small><?= grh($row['goods_code']) ?></small>
                                 </td>
-                                <td><span class="gr-type"><?= grh(grRateLabel($row['price_type'])) ?></span></td>
+
                                 <td>
-                                    <?= $previous !== null ? '₹' . grMoney($previous) : '<span class="gr-muted">First record</span>' ?>
+                                    <span class="ap-type">
+                                        <?= grh(grRateLabel($row['price_type'])) ?>
+                                    </span>
                                 </td>
-                                <td><strong>₹<?= grMoney($row['rate']) ?></strong></td>
+
+                                <td>
+                                    <?php if ($previous !== null): ?>
+                                        ₹<?= grMoney($previous) ?>
+                                    <?php else: ?>
+                                        <span class="ap-muted">First record</span>
+                                    <?php endif; ?>
+                                </td>
+
+                                <td>
+                                    <strong class="ap-rate">
+                                        ₹<?= grMoney($row['rate']) ?>
+                                    </strong>
+                                </td>
+
                                 <td>
                                     <?php if ($change === null): ?>
-                                        <span class="gr-muted">—</span>
+                                        <span class="ap-muted">—</span>
                                     <?php else: ?>
-                                        <span class="<?= $change > 0 ? 'gr-up' : ($change < 0 ? 'gr-down' : 'gr-neutral') ?>">
+                                        <span class="<?= $change > 0 ? 'ap-change-up' : ($change < 0 ? 'ap-change-down' : 'ap-change-neutral') ?>">
                                             <?= $change > 0 ? '+' : '' ?>₹<?= grMoney($change) ?>
                                             <?php if ($percent !== null): ?>
                                                 <small>
@@ -529,9 +1561,12 @@ function grRateLabel(string $type): string
                                         </span>
                                     <?php endif; ?>
                                 </td>
-                                <td><?= $row['source_note'] !== null && $row['source_note'] !== ''
-                                    ? grh($row['source_note'])
-                                    : '<span class="gr-muted">—</span>' ?></td>
+
+                                <td>
+                                    <?= $row['source_note'] !== null && $row['source_note'] !== ''
+                                        ? grh($row['source_note'])
+                                        : '<span class="ap-muted">—</span>' ?>
+                                </td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -540,11 +1575,22 @@ function grRateLabel(string $type): string
             </div>
         </section>
 
-        <p class="gr-footnote">
-            Accounting note: these rates are reference records. Existing receipts,
-            posted sales, stock-lot costs and supplier balances are not recalculated.
-        </p>
+        <div class="ap-info-note">
+            <div class="ap-info-icon">i</div>
+            <div>
+                <strong>Accounting note:</strong>
+                These rates are reference records. Existing receipts, posted sales,
+                stock-lot costs and supplier balances are not recalculated.
+            </div>
+        </div>
+
+        <footer class="ap-footer">
+            AgroProcure · Inventory Control · Goods Rate Management
+            · <?= grh(date('d M Y, h:i A')) ?>
+        </footer>
+
     </main>
 </div>
+
 </body>
 </html>
